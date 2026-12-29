@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { GripVertical, Trash2, Sparkles, Scissors } from "lucide-react";
+import { Trash2, Sparkles, Scissors } from "lucide-react";
 import { getAnglePreset } from "@/lib/presets";
 import type { TimelineSegment } from "@/lib/storage";
 import styles from "@/app/studio.module.css";
@@ -179,12 +179,13 @@ export function TimelineEditor({
                 onClick={(e) => e.stopPropagation()}
               />
               <div className={styles.segmentContent}>
-                <GripVertical size={12} className={styles.segmentGrip} />
-                <span className={styles.segmentDot} style={{ backgroundColor: preset.dotColor }} />
-                <span className={styles.segmentName}>{preset.label}</span>
+                <div className={styles.segmentTopRow}>
+                  <span className={styles.segmentDot} style={{ backgroundColor: preset.dotColor }} />
+                  <span className={styles.segmentName}>{preset.label}</span>
+                </div>
                 <span className={styles.segmentMeta}>
-                  {seg.mode === "free" ? <Scissors size={10} /> : <Sparkles size={10} />}
-                  {dur}s
+                  {seg.mode === "free" ? <Scissors size={9} /> : <Sparkles size={9} />}
+                  {dur}s · {seg.mode === "free" ? "Free" : "AI"}
                 </span>
               </div>
               <button
@@ -197,7 +198,7 @@ export function TimelineEditor({
                   onRemoveSegment(seg.id);
                 }}
               >
-                <Trash2 size={11} />
+                <Trash2 size={10} />
               </button>
               <button
                 type="button"
