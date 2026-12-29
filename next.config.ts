@@ -1,9 +1,21 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
-};
+const isGitHubPages = process.env.GITHUB_PAGES === "true";
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+const nextConfig: NextConfig = isGitHubPages
+  ? {
+      output: "export",
+      trailingSlash: true,
+      basePath,
+      assetPrefix: basePath,
+      images: {
+        unoptimized: true,
+      },
+    }
+  : {
+      cacheComponents: true,
+      partialPrefetching: true,
+    };
 
 export default nextConfig;

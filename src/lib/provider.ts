@@ -115,10 +115,18 @@ export interface VideoProvider {
   }>;
 }
 
+const IS_STATIC_EXPORT = process.env.NEXT_PUBLIC_STATIC_EXPORT === "true";
+
 export class KieByokProvider implements VideoProvider {
   constructor(private readonly settings: ByokSettings) {}
 
   private headers(extra?: Record<string, string>): HeadersInit {
+    if (IS_STATIC_EXPORT) {
+      return {
+        Authorization: `Bearer ${this.settings.apiKey.trim()}`,
+        ...extra,
+      };
+    }
     return {
       "x-kie-api-key": this.settings.apiKey.trim(),
       ...extra,
@@ -134,39 +142,61 @@ export class KieByokProvider implements VideoProvider {
       return { ok: true, message: "Custom endpoint configured (skipping Kie.ai credit check)." };
     }
 
-    const res = await fetch("/api/kie/credits", {
-      method: "GET",
-      headers: this.headers(),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      return { ok: false, message: data.error || `Request failed (${res.status}).` };
+    try {
+      const url = IS_STATIC_EXPORT ? "https://api.kie.ai/api/v1/chat/credit" : "/api/kie/credits";
+      const res = await fetch(url, {
+        method: "GET",
+        headers: this.headers(),
+      });
+      const data = await res.json().catch(() => ({}));
+      const credits = IS_STATIC_EXPORT
+        ? typeof data?.data === "number"
+          ? data.data
+          : undefined
+        : typeof data?.credits === "number"
+          ? data.credits
+          : undefined;
+      if (!res.ok || (typeof data?.code === "number" && data.code !== 200)) {
+        return { ok: false, message: data.error || data.msg || `Request failed (${res.status}).` };
+      }
+      return {
+        ok: true,
+        credits,
+        message:
+          typeof credits === "number"
+            ? `Connected — ${credits} credits (~$${(credits * 0.005).toFixed(2)})`
+            : "API key accepted by Kie.ai.",
+      };
+    } catch {
+      return {
+        ok: false,
+        message: IS_STATIC_EXPORT
+          ? "Browser blocked direct Kie.ai call (CORS on static GitHub Pages). Deploy on Vercel/Cloud Run for the built-in relay."
+          : "Network error testing key.",
+      };
     }
-    return {
-      ok: true,
-      credits: typeof data.credits === "number" ? data.credits : undefined,
-      message:
-        typeof data.credits === "number"
-          ? `Connected — ${data.credits} credits (~$${(data.credits * 0.005).toFixed(2)})`
-          : "API key accepted by Kie.ai.",
-    };
   }
 
   async uploadMedia(file: File | Blob, fileName: string): Promise<string> {
     const form = new FormData();
     form.append("file", file, fileName);
     form.append("fileName", fileName);
+    if (IS_STATIC_EXPORT) {
+      form.append("uploadPath", "angle-edit-studio");
+    }
 
-    const res = await fetch("/api/kie/upload", {
+    const url = IS_STATIC_EXPORT ? "https://kieai.redpandaai.co/api/file-stream-upload" : "/api/kie/upload";
+    const res = await fetch(url, {
       method: "POST",
       headers: this.headers(),
       body: form,
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.downloadUrl) {
-      throw new Error(data.error || `Upload failed (${res.status}).`);
+    const downloadUrl = IS_STATIC_EXPORT ? data?.data?.downloadUrl : data?.downloadUrl;
+    if (!res.ok || !downloadUrl) {
+      throw new Error(data.error || data.msg || `Upload failed (${res.status}).`);
     }
-    return data.downloadUrl as string;
+    return downloadUrl as string;
   }
 
   async createTask(payload: KieTaskPayload): Promise<string> {
@@ -188,26 +218,50 @@ export class KieByokProvider implements VideoProvider {
       return String(id);
     }
 
-    const res = await fetch("/api/kie/create", {
+    const url = IS_STATIC_EXPORT ? "https://api.kie.ai/api/v1/jobs/createTask" : "/api/kie/create";
+    const res = await fetch(url, {
       method: "POST",
       headers: this.headers({ "Content-Type": "application/json" }),
       body: JSON.stringify(payload),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.taskId) {
-      throw new Error(data.error || `Task creation failed (${res.status}).`);
+    const taskId = IS_STATIC_EXPORT ? data?.data?.taskId : data?.taskId;
+    if (!res.ok || !taskId) {
+      throw new Error(data.error || data.msg || `Task creation failed (${res.status}).`);
     }
-    return data.taskId as string;
+    return taskId as string;
   }
 
   async getTaskStatus(taskId: string) {
-    const res = await fetch(`/api/kie/status?taskId=${encodeURIComponent(taskId)}`, {
+    const url = IS_STATIC_EXPORT
+      ? `https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${encodeURIComponent(taskId)}`
+      : `/api/kie/status?taskId=${encodeURIComponent(taskId)}`;
+    const res = await fetch(url, {
       method: "GET",
       headers: this.headers(),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return { state: "fail" as const, error: data.error || `Polling failed (${res.status})` };
+      return { state: "fail" as const, error: data.error || data.msg || `Polling failed (${res.status})` };
+    }
+    if (IS_STATIC_EXPORT && data?.data) {
+      const record = data.data;
+      let resultUrl: string | undefined;
+      if (record.resultJson) {
+        try {
+          const parsed = typeof record.resultJson === "string" ? JSON.parse(record.resultJson) : record.resultJson;
+          const urls = parsed?.resultUrls;
+          if (Array.isArray(urls) && typeof urls[0] === "string") resultUrl = urls[0];
+          else if (typeof parsed?.videoUrl === "string") resultUrl = parsed.videoUrl;
+        } catch {
+          // ignore
+        }
+      }
+      return {
+        state: (record.state || "waiting") as "waiting" | "queuing" | "generating" | "success" | "fail",
+        resultUrl,
+        error: record.failMsg || undefined,
+      };
     }
     return data as {
       state: "waiting" | "queuing" | "generating" | "success" | "fail";
