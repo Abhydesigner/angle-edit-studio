@@ -1,4 +1,4 @@
-name: Deploy AngleCut to GitHub Pages
+name: Deploy Reangle to GitHub Pages
 
 on:
   push:

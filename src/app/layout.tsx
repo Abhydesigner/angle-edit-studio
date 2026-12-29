@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AngleCut — Cost-Effective AI Video Angle Editor (BYOK)",
+  title: "Reangle — AI Talking-Head Camera Angle Editor",
   description:
     "Upload a talking-head video, drag camera angles onto the timeline, and generate only the edited cuts with your own Kie.ai API key using Muse Video 2.0, HappyWan, MAGI-2, or custom models.",
 };

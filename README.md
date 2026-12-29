@@ -1,4 +1,4 @@
-# AngleCut — AI Video Angle Editor (Phase 1 · BYOK)
+# Reangle — AI Video Angle Editor (Phase 1 · BYOK)
 
 A cost-effective Next.js talking-head camera-angle editor inspired by Orbis Studio's Angle Edit workflow. Built so users bring their own **Kie.ai** API key (Phase 1) and designed with a clean `VideoProvider` adapter so Phase 2 paid credits/backend can drop right in without rewriting the UI.
 

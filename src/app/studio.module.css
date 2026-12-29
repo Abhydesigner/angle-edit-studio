@@ -22,7 +22,7 @@
   gap: 16px;
   padding: 10px 18px;
   border-bottom: 1px solid var(--border-subtle);
-  background: rgba(11, 15, 14, 0.85);
+  background: rgba(11, 11, 13, 0.88);
   backdrop-filter: blur(12px);
   flex-shrink: 0;
   z-index: 20;
@@ -165,9 +165,9 @@
 }
 
 .stepDone .stepNum {
-  background: rgba(45, 212, 131, 0.16);
+  background: var(--accent-soft);
   color: var(--accent);
-  border-color: rgba(45, 212, 131, 0.35);
+  border-color: var(--accent-border);
 }
 
 .quickActions {
@@ -225,7 +225,7 @@
   gap: 3px;
   padding: 3px;
   border-radius: var(--radius-pill);
-  background: #0d1211;
+  background: #0e0e11;
   border: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
@@ -307,7 +307,7 @@
 .presetOverlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(6, 9, 8, 0.88) 0%, rgba(6, 9, 8, 0.1) 58%, transparent 100%);
+  background: linear-gradient(to top, rgba(9, 9, 11, 0.88) 0%, rgba(9, 9, 11, 0.1) 58%, transparent 100%);
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -332,7 +332,7 @@
 .presetLabel {
   font-size: 0.78rem;
   font-weight: 550;
-  color: #f4f7f5;
+  color: #f4f4f1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -349,8 +349,8 @@
   font-family: var(--font-geist-mono), monospace;
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: #062114;
-  background: var(--accent);
+  color: var(--free-ink);
+  background: var(--free);
   padding: 2px 5px;
   border-radius: 4px;
 }
@@ -360,7 +360,7 @@
   height: 22px;
   border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(12, 16, 15, 0.75);
+  background: rgba(14, 14, 17, 0.82);
   color: var(--text-primary);
   display: grid;
   place-items: center;
@@ -410,7 +410,7 @@
 .dropzone:hover,
 .dropzoneActive {
   border-color: var(--accent);
-  background: rgba(20, 32, 27, 0.92);
+  background: rgba(34, 28, 16, 0.6);
 }
 
 .uploadIconCircle {
@@ -469,7 +469,7 @@
   position: relative;
   flex: 1;
   min-height: 0;
-  background: #050706;
+  background: #050507;
   width: 100%;
   overflow: hidden;
   display: grid;
@@ -492,7 +492,7 @@
   gap: 7px;
   padding: 5px 11px;
   border-radius: var(--radius-pill);
-  background: rgba(11, 15, 14, 0.82);
+  background: rgba(11, 11, 13, 0.86);
   border: 1px solid var(--border-strong);
   font-size: 0.76rem;
   backdrop-filter: blur(8px);
@@ -579,7 +579,7 @@
   position: relative;
   height: 58px;
   border-radius: var(--radius-sm);
-  background: #0d1211;
+  background: #0e0e11;
   border: 1px solid var(--border-subtle);
   overflow: hidden;
   cursor: pointer;
@@ -589,7 +589,7 @@
 
 .timelineTrackActive {
   border-color: var(--accent);
-  background: rgba(21, 38, 30, 0.9);
+  background: rgba(38, 30, 15, 0.72);
 }
 
 .trackGuides {
@@ -632,13 +632,13 @@
 }
 
 .segmentFree {
-  background: rgba(45, 212, 131, 0.14);
-  border-color: rgba(45, 212, 131, 0.42);
+  background: var(--free-soft);
+  border-color: var(--free-border);
 }
 
 .segmentSelected {
   border-color: var(--seg-accent, var(--accent));
-  background: #23302c;
+  background: #2a2722;
 }
 
 .segmentContent {
@@ -688,7 +688,7 @@
   top: 4px;
   right: 4px;
   border: none;
-  background: rgba(11, 15, 14, 0.7);
+  background: rgba(11, 11, 13, 0.78);
   color: var(--text-muted);
   cursor: pointer;
   padding: 2px;
@@ -793,7 +793,7 @@
   display: inline-flex;
   padding: 2px;
   border-radius: var(--radius-sm);
-  background: #0d1211;
+  background: #0e0e11;
   border: 1px solid var(--border-subtle);
 }
 
@@ -896,7 +896,7 @@
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.68rem;
   color: var(--text-secondary);
-  background: #0d1211;
+  background: #0e0e11;
   padding: 2px 6px;
   border-radius: 4px;
 }
@@ -915,8 +915,8 @@
 }
 
 .badgeFree {
-  color: var(--accent);
-  background: rgba(45, 212, 131, 0.12);
+  color: var(--free);
+  background: var(--free-soft);
 }
 
 .badgeRunning {
@@ -960,7 +960,7 @@
   display: inline-flex;
   padding: 3px;
   border-radius: var(--radius-pill);
-  background: #0d1211;
+  background: #0e0e11;
   border: 1px solid var(--border-subtle);
   gap: 2px;
 }
@@ -1036,7 +1036,7 @@
   font-size: 0.7rem;
   font-weight: 600;
   color: var(--accent);
-  background: rgba(45, 212, 131, 0.14);
+  background: var(--accent-soft);
   padding: 2px 7px;
   border-radius: var(--radius-pill);
 }
@@ -1209,7 +1209,7 @@
 .textInput,
 .selectInput {
   width: 100%;
-  background: #0d1211;
+  background: #0e0e11;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   padding: 9px 12px;
@@ -1219,7 +1219,7 @@
 
 .textInput:focus,
 .selectInput:focus {
-  outline: 2px solid rgba(45, 212, 131, 0.45);
+  outline: 2px solid var(--accent-border);
   outline-offset: 0;
   border-color: var(--accent);
 }
@@ -1247,7 +1247,7 @@
 }
 
 .testOk {
-  background: rgba(45, 212, 131, 0.12);
+  background: var(--accent-soft);
   color: var(--accent);
 }
 
@@ -1281,7 +1281,7 @@
   justify-content: space-between;
   padding: 14px 20px;
   border-top: 1px solid var(--border-subtle);
-  background: rgba(11, 15, 14, 0.4);
+  background: rgba(11, 11, 13, 0.45);
 }
 
 .footerActions {
@@ -1349,7 +1349,7 @@
 
 .lightboxMedia {
   position: relative;
-  background: #050706;
+  background: #050507;
   aspect-ratio: 16 / 9;
 }
 
@@ -1368,7 +1368,7 @@
   height: 34px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(11, 15, 14, 0.75);
+  background: rgba(11, 11, 13, 0.78);
   color: var(--text-primary);
   display: grid;
   place-items: center;
@@ -1393,8 +1393,8 @@
 .freeBadge {
   font-size: 0.68rem;
   font-weight: 600;
-  color: var(--accent);
-  background: rgba(45, 212, 131, 0.14);
+  color: var(--free);
+  background: var(--free-soft);
   padding: 2px 7px;
   border-radius: var(--radius-pill);
 }
@@ -1411,14 +1411,14 @@
 .codeBlock {
   --scrollbar-thumb: rgba(167, 181, 174, 0.35);
   --scrollbar-track: transparent;
-  background: #090d0c;
+  background: #0a0a0c;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   padding: 14px;
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.74rem;
   line-height: 1.55;
-  color: #cfe0d7;
+  color: #e4e4e7;
   overflow-y: auto;
   overflow-x: hidden;
   white-space: pre-wrap;

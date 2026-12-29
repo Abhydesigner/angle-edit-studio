@@ -1,24 +1,28 @@
 :root {
   color-scheme: dark;
-  --bg-canvas: #0b0f0e;
-  --bg-gradient-glow: radial-gradient(circle at 82% 8%, rgba(34, 84, 61, 0.28), transparent 46%),
-    radial-gradient(circle at 12% 2%, rgba(25, 62, 48, 0.22), transparent 40%);
-  --surface-1: #121817;
-  --surface-2: #171f1d;
-  --surface-3: #1e2825;
+  --bg-canvas: #0b0b0d;
+  --surface-1: #121215;
+  --surface-2: #19191d;
+  --surface-3: #222228;
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.16);
-  --text-primary: #f2f5f3;
-  --text-secondary: #a7b5ae;
-  --text-muted: #7b8a83;
-  --accent: #2dd483;
-  --accent-hover: #4ade95;
-  --accent-ink: #062114;
-  --warning: #f5b942;
+  --text-primary: #f4f4f1;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --accent: #f59e0b;
+  --accent-hover: #fbbf24;
+  --accent-ink: #140c02;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+  --accent-border: rgba(245, 158, 11, 0.36);
+  --free: #2dd4bf;
+  --free-ink: #04201c;
+  --free-soft: rgba(45, 212, 191, 0.12);
+  --free-border: rgba(45, 212, 191, 0.36);
+  --warning: #fbbf24;
   --danger: #f87171;
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 18px;
+  --radius-lg: 16px;
   --radius-pill: 999px;
 }
 
@@ -34,8 +38,6 @@ html,
 body {
   min-height: 100%;
   background-color: var(--bg-canvas);
-  background-image: var(--bg-gradient-glow);
-  background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -60,7 +62,7 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background: rgba(5, 8, 7, 0.72);
+  background: rgba(5, 5, 7, 0.74);
   backdrop-filter: blur(6px);
   overflow: hidden;
   overscroll-behavior: contain;

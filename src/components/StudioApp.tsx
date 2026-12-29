@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Aperture,
   CheckCircle2,
   Code2,
   ExternalLink,
@@ -41,6 +40,7 @@ import {
 import { ApiKeyModal } from "./ApiKeyModal";
 import { AngleLightbox } from "./AngleLightbox";
 import { PayloadModal } from "./PayloadModal";
+import { ReangleLogo } from "./ReangleLogo";
 import { TimelineEditor } from "./TimelineEditor";
 import styles from "@/app/studio.module.css";
 
@@ -346,11 +346,9 @@ export function StudioApp() {
       {/* Top Studio Header */}
       <header className={styles.header}>
         <div className={styles.brandGroup}>
-          <span className={styles.brandMark} aria-hidden="true">
-            <Aperture size={18} />
-          </span>
-          <span className={styles.brandName}>AngleCut</span>
-          <span className={styles.phasePill}>Phase 1 · BYOK</span>
+          <ReangleLogo size={28} />
+          <span className={styles.brandName}>Reangle</span>
+          <span className={styles.phasePill}>BYOK</span>
         </div>
 
         <nav className={styles.headerMeta} aria-label="Workflow status">
@@ -371,7 +369,7 @@ export function StudioApp() {
       <main className={styles.main}>
         {/* Title & Compact 3-Step Workflow Bar */}
         <div className={styles.workflowBar}>
-          <h1 className={styles.srOnly}>AngleCut — AI Talking-Head Camera Angle Editor</h1>
+          <h1 className={styles.srOnly}>Reangle — AI Talking-Head Camera Angle Editor</h1>
           <ol className={styles.stepsList}>
             <li className={`${styles.stepItem} ${step1Done ? styles.stepDone : styles.stepCurrent}`}>
               <span className={styles.stepNum}>1</span>
