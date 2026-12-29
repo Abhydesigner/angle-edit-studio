@@ -15,7 +15,7 @@ export interface ByokSettings {
   keepOriginalAudio: boolean;
 }
 
-const STORAGE_KEY = "anglecut_byok_settings_v1";
+const STORAGE_KEY = "reangle_byok_settings_v1";
 
 export const DEFAULT_SETTINGS: ByokSettings = {
   provider: "kie",
