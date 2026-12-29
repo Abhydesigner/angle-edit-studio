@@ -1,5 +1,5 @@
-import { StudioApp } from "@/components/StudioApp";
+import { HomePage } from "@/components/HomePage";
 
 export default function Home() {
-  return <StudioApp />;
+  return <HomePage />;
 }

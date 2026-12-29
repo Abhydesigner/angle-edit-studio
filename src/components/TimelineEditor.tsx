@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Trash2, Sparkles, Scissors } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { getAnglePreset } from "@/lib/presets";
 import type { TimelineSegment } from "@/lib/storage";
 import styles from "@/app/studio.module.css";
@@ -74,11 +74,13 @@ export function TimelineEditor({
     const origStart = seg.startSec;
     const origEnd = seg.endSec;
     const segLen = origEnd - origStart;
+    let moved = false;
 
     onSelect(seg.id);
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 
     const onMove = (ev: PointerEvent) => {
+      if (Math.abs(ev.clientX - startX) > 3) moved = true;
       const deltaSec = ((ev.clientX - startX) / rect.width) * safeDuration;
       const snap = (v: number) => Math.round(v * 2) / 2;
       if (kind === "move") {
@@ -96,6 +98,9 @@ export function TimelineEditor({
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      if (!moved && kind === "move") {
+        onSeek(origStart);
+      }
     };
 
     window.addEventListener("pointermove", onMove);
@@ -107,15 +112,11 @@ export function TimelineEditor({
   const playheadPct = Math.max(0, Math.min(100, (playheadSec / safeDuration) * 100));
 
   return (
-    <section className={styles.timelineWrap} aria-label="Angle cut timeline">
-      <div className={styles.timelineHeader}>
-        <div className={styles.timelineRuler}>
-          {ticks.map((t, idx) => (
-            <span key={idx} className={styles.rulerTick}>
-              {Math.round(t)}s
-            </span>
-          ))}
-        </div>
+    <div className={styles.timelineWrap} aria-label="Angle cut timeline">
+      <div className={styles.timelineRuler}>
+        {ticks.map((t, idx) => (
+          <span key={idx}>{Math.round(t)}s</span>
+        ))}
       </div>
 
       <div
@@ -130,21 +131,18 @@ export function TimelineEditor({
         onDragLeave={() => setDragOver(false)}
         onDrop={handleTrackDrop}
       >
-        {/* Subtle vertical grid guides */}
         <div className={styles.trackGuides} aria-hidden="true">
           {ticks.slice(1, -1).map((_, i) => (
             <span key={i} className={styles.trackGuideLine} />
           ))}
         </div>
 
-        {/* Empty hint */}
         {segments.length === 0 && (
           <div className={styles.timelineEmpty}>
-            <span>Drag any angle card from the left onto this bar (or double-click a card)</span>
+            <span>Drag an angle from the left rail onto this bar, or click + on any angle.</span>
           </div>
         )}
 
-        {/* Placed angle cuts */}
         {segments.map((seg) => {
           const preset = getAnglePreset(seg.presetId);
           const leftPct = (seg.startSec / safeDuration) * 100;
@@ -161,15 +159,20 @@ export function TimelineEditor({
               style={{
                 left: `${leftPct}%`,
                 width: `${Math.max(4, widthPct)}%`,
-                ["--seg-accent" as string]: preset.dotColor,
               }}
               onClick={(e) => {
                 e.stopPropagation();
-                onSelect(seg.id);
-                onSeek(seg.startSec);
+                if (isSelected) {
+                  onSelect(null);
+                } else {
+                  onSelect(seg.id);
+                  onSeek(seg.startSec);
+                }
               }}
               onPointerDown={(e) => startPointerDrag(e, seg, "move")}
-              title={`${preset.label} · ${seg.startSec.toFixed(1)}s–${seg.endSec.toFixed(1)}s (${seg.mode === "free" ? "Free Crop" : "AI"})`}
+              title={`${preset.label} · ${seg.startSec.toFixed(1)}s–${seg.endSec.toFixed(1)}s (${
+                seg.mode === "free" ? "Free crop" : "AI cut"
+              })`}
             >
               <button
                 type="button"
@@ -179,12 +182,8 @@ export function TimelineEditor({
                 onClick={(e) => e.stopPropagation()}
               />
               <div className={styles.segmentContent}>
-                <div className={styles.segmentTopRow}>
-                  <span className={styles.segmentDot} style={{ backgroundColor: preset.dotColor }} />
-                  <span className={styles.segmentName}>{preset.label}</span>
-                </div>
+                <span className={styles.segmentName}>{preset.label}</span>
                 <span className={styles.segmentMeta}>
-                  {seg.mode === "free" ? <Scissors size={9} /> : <Sparkles size={9} />}
                   {dur}s · {seg.mode === "free" ? "Free" : "AI"}
                 </span>
               </div>
@@ -211,11 +210,10 @@ export function TimelineEditor({
           );
         })}
 
-        {/* Playhead */}
         <div className={styles.playhead} style={{ left: `${playheadPct}%` }} aria-hidden="true">
           <span className={styles.playheadCap} />
         </div>
       </div>
-    </section>
+    </div>
   );
 }

@@ -1,9 +1,16 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Inter, Newsreader } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+});
+
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -13,9 +20,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AngleCut — Cost-Effective AI Video Angle Editor (BYOK)",
+  title: "AngleCut — Multi-Angle Video Cuts for Talking Heads",
   description:
-    "Upload a talking-head video, drag camera angles onto the timeline, and generate only the edited cuts with your own Kie.ai API key using Muse Video 2.0, HappyWan, MAGI-2, or custom models.",
+    "Upload a static talking-head video, place camera angle cuts on a timeline, and generate only the edited segments with your own Kie.ai API key.",
 };
 
 export default function RootLayout({
@@ -24,7 +31,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html
+      lang="en"
+      className={`${newsreader.variable} ${inter.variable} ${geistMono.variable}`}
+    >
       <body>{children}</body>
     </html>
   );

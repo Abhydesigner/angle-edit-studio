@@ -1,34 +1,37 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
-  Aperture,
+  AlertCircle,
   CheckCircle2,
   Code2,
   ExternalLink,
   KeyRound,
   Loader2,
+  Pause,
   Play,
   Plus,
-  Pause,
-  RotateCcw,
-  Scissors,
-  Sparkles,
   Trash2,
   Upload,
-  AlertCircle,
-  Volume2,
 } from "lucide-react";
 import {
   estimateCost,
   formatUsd,
+  getEffectiveResolution,
   getModelSpec,
   VIDEO_MODELS,
   type Elevation,
   type ModelKey,
   type Resolution,
 } from "@/lib/models";
-import { ANGLE_PRESETS, buildAnglePrompt, ELEVATION_LABELS, getAnglePreset, type AnglePreset } from "@/lib/presets";
+import {
+  ANGLE_PRESETS,
+  buildAnglePrompt,
+  ELEVATION_LABELS,
+  getAnglePreset,
+  type AnglePreset,
+} from "@/lib/presets";
 import { buildFfmpegCommand, buildKieTaskPayload, KieByokProvider } from "@/lib/provider";
 import {
   DEFAULT_SETTINGS,
@@ -44,10 +47,10 @@ import { PayloadModal } from "./PayloadModal";
 import { TimelineEditor } from "./TimelineEditor";
 import styles from "@/app/studio.module.css";
 
-const DEMO_SEGMENTS: TimelineSegment[] = [
-  { id: "demo-1", presetId: "close-up", startSec: 1, endSec: 5, mode: "free" },
-  { id: "demo-2", presetId: "three-quarter", startSec: 10, endSec: 14, mode: "ai" },
-  { id: "demo-3", presetId: "side-shot", startSec: 21, endSec: 25, mode: "ai" },
+const EXAMPLE_SEGMENTS: TimelineSegment[] = [
+  { id: "example-1", presetId: "close-up", startSec: 1, endSec: 5, mode: "free" },
+  { id: "example-2", presetId: "three-quarter", startSec: 10, endSec: 14, mode: "ai" },
+  { id: "example-3", presetId: "side-shot", startSec: 21, endSec: 25, mode: "ai" },
 ];
 
 export function StudioApp() {
@@ -68,7 +71,7 @@ export function StudioApp() {
   const [playheadSec, setPlayheadSec] = useState(0);
   const [dropActive, setDropActive] = useState(false);
 
-  const [segments, setSegments] = useState<TimelineSegment[]>(DEMO_SEGMENTS);
+  const [segments, setSegments] = useState<TimelineSegment[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [apiModalOpen, setApiModalOpen] = useState(false);
@@ -80,7 +83,10 @@ export function StudioApp() {
   const [globalNotice, setGlobalNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    setSettings(loadByokSettings());
+    const loaded = loadByokSettings();
+    setSettings(loaded);
+    const spec = getModelSpec(loaded.modelId);
+    setResolution((prev) => getEffectiveResolution(spec, prev));
     setHydrated(true);
   }, []);
 
@@ -93,6 +99,8 @@ export function StudioApp() {
   const handleSaveSettings = (next: ByokSettings) => {
     setSettings(next);
     saveByokSettings(next);
+    const spec = getModelSpec(next.modelId);
+    setResolution((prev) => getEffectiveResolution(spec, prev));
     setGlobalNotice(null);
   };
 
@@ -114,7 +122,10 @@ export function StudioApp() {
   const handleVideoLoadedMetadata = () => {
     const vid = videoRef.current;
     if (!vid) return;
-    const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? Math.min(120, Math.round(vid.duration * 10) / 10) : 30;
+    const dur =
+      Number.isFinite(vid.duration) && vid.duration > 0
+        ? Math.min(120, Math.round(vid.duration * 10) / 10)
+        : 30;
     setVideoDuration(dur);
     setVideoDims({ w: vid.videoWidth, h: vid.videoHeight });
     setSegments((prev) =>
@@ -171,7 +182,6 @@ export function StudioApp() {
   const activeModel = getModelSpec(settings.modelId);
   const selectedSegment = segments.find((s) => s.id === selectedId) ?? null;
 
-  // Segment active at the current playhead for live free-crop preview
   const playheadSegment = useMemo(
     () => segments.find((s) => playheadSec >= s.startSec && playheadSec <= s.endSec) ?? null,
     [segments, playheadSec]
@@ -204,23 +214,35 @@ export function StudioApp() {
         freeSeconds,
         upscaleTo1080p: settings.upscaleTo1080p,
       }),
-    [settings.modelId, settings.customRatePerSec, resolution, videoDuration, aiSeconds, freeSeconds, settings.upscaleTo1080p]
+    [
+      settings.modelId,
+      settings.customRatePerSec,
+      resolution,
+      videoDuration,
+      aiSeconds,
+      freeSeconds,
+      settings.upscaleTo1080p,
+    ]
   );
 
   const samplePayload = useMemo(() => {
     const target = selectedSegment ?? segments.find((s) => s.mode === "ai") ?? segments[0];
     if (!target) {
-      return JSON.stringify({ info: "Drag an angle card onto the timeline to preview the exact Kie.ai payload." }, null, 2);
+      return JSON.stringify(
+        { info: "Add an angle cut to the timeline to preview the exact Kie.ai payload." },
+        null,
+        2
+      );
     }
     const payload = buildKieTaskPayload({
       settings,
       segment: target,
       elevation,
-      resolution,
+      resolution: cost.effectiveResolution,
       videoUrl: "https://tempfile.redpandaai.co/kieai/uploaded/segment_cut.mp4",
     });
     return JSON.stringify(payload, null, 2);
-  }, [selectedSegment, segments, settings, elevation, resolution]);
+  }, [selectedSegment, segments, settings, elevation, cost.effectiveResolution]);
 
   const ffmpegCommand = useMemo(() => buildFfmpegCommand(segments), [segments]);
 
@@ -236,7 +258,9 @@ export function StudioApp() {
     }
 
     if (aiSegments.length === 0) {
-      setGlobalNotice("All cuts are set to Free Digital Crop/Tilt ($0). Open Payload & FFmpeg to export commands.");
+      setGlobalNotice(
+        "All cuts are set to Free Crop ($0). Open API & FFmpeg to copy your local slice commands."
+      );
       setPayloadOpen(true);
       return;
     }
@@ -247,7 +271,7 @@ export function StudioApp() {
     }
 
     if (!videoFile) {
-      setGlobalNotice("Upload a talking-head video first to run real Kie.ai angle generation.");
+      setGlobalNotice("Upload a talking-head video first to run Kie.ai angle generation.");
       fileInputRef.current?.click();
       return;
     }
@@ -266,7 +290,6 @@ export function StudioApp() {
     setJobs(initialJobs);
 
     try {
-      // Upload source video once to Kie.ai temporary 24h storage (auto-deleted after 24h)
       const uploadedUrl = await provider.uploadMedia(videoFile, videoFile.name);
 
       await Promise.all(
@@ -280,7 +303,7 @@ export function StudioApp() {
               settings,
               segment: seg,
               elevation,
-              resolution,
+              resolution: cost.effectiveResolution,
               videoUrl: uploadedUrl,
             });
             const taskId = await provider.createTask(payload);
@@ -289,7 +312,6 @@ export function StudioApp() {
               [seg.id]: { ...prev[seg.id], status: "processing", taskId },
             }));
 
-            // Poll up to ~12 min (P90 latency on HappyWan is ~11 min)
             const maxPolls = 144;
             for (let i = 0; i < maxPolls; i++) {
               await new Promise((r) => setTimeout(r, 5000));
@@ -309,7 +331,7 @@ export function StudioApp() {
                 throw new Error(status.error || "Task failed on provider (0 credits charged).");
               }
             }
-            throw new Error("Polling timed out — check your Kie.ai task history using the Task ID.");
+            throw new Error("Polling timed out. Check your Kie.ai task history using the Task ID.");
           } catch (err) {
             setJobs((prev) => ({
               ...prev,
@@ -340,75 +362,85 @@ export function StudioApp() {
   const step1Done = Boolean(videoFile);
   const step2Done = segments.length > 0;
   const activeJobsList = Object.values(jobs);
+  const upscaleDisabled = cost.effectiveResolution === "1080p";
 
   return (
     <div className={styles.appShell}>
-      {/* Top Studio Header */}
+      {/* Single-row Studio Toolbar */}
       <header className={styles.header}>
         <div className={styles.brandGroup}>
-          <span className={styles.brandMark} aria-hidden="true">
-            <Aperture size={18} />
+          <Link href="/" className={styles.brandLink} aria-label="Back to AngleCut home">
+            <span className={styles.brandMark} aria-hidden="true">
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+            </span>
+            <span>AngleCut</span>
+          </Link>
+          <span className={styles.crumbSlash} aria-hidden="true">
+            /
           </span>
-          <span className={styles.brandName}>AngleCut</span>
-          <span className={styles.phasePill}>Phase 1 · BYOK</span>
+          <span className={styles.crumbLabel}>
+            {videoFile ? videoFile.name : "Untitled clip"}
+          </span>
         </div>
 
-        <nav className={styles.headerMeta} aria-label="Workflow status">
+        <ol className={styles.stepsList} aria-label="Editing steps">
+          <li className={`${styles.stepItem} ${step1Done ? styles.stepDone : styles.stepCurrent}`}>
+            <span className={styles.stepNum}>1</span>
+            <span>Upload clip</span>
+          </li>
+          <li
+            className={`${styles.stepItem} ${
+              step2Done ? styles.stepDone : step1Done ? styles.stepCurrent : ""
+            }`}
+          >
+            <span className={styles.stepNum}>2</span>
+            <span>Place cuts</span>
+          </li>
+          <li className={`${styles.stepItem} ${step1Done && step2Done ? styles.stepCurrent : ""}`}>
+            <span className={styles.stepNum}>3</span>
+            <span>Generate</span>
+          </li>
+        </ol>
+
+        <nav className={styles.headerMeta} aria-label="Studio actions">
+          <button
+            type="button"
+            className={styles.headerTextBtn}
+            onClick={() => setPayloadOpen(true)}
+          >
+            <Code2 size={14} aria-hidden="true" />
+            <span>API &amp; FFmpeg</span>
+          </button>
           <button
             type="button"
             id="open-api-key-btn"
-            className={`${styles.apiKeyBtn} ${hasApiKey ? styles.apiKeyConnected : styles.apiKeyMissing}`}
+            className={`${styles.apiKeyBtn} ${
+              hasApiKey ? styles.apiKeyConnected : styles.apiKeyMissing
+            }`}
             onClick={() => setApiModalOpen(true)}
           >
             <span className={styles.statusDot} aria-hidden="true" />
-            <KeyRound size={14} />
+            <KeyRound size={14} aria-hidden="true" />
             <span>{hasApiKey ? "API Key Ready" : "Add API Key"}</span>
           </button>
         </nav>
       </header>
 
-      {/* Main Content */}
-      <main className={styles.main}>
-        {/* Title & Compact 3-Step Workflow Bar */}
-        <div className={styles.workflowBar}>
-          <h1 className={styles.srOnly}>AngleCut — AI Talking-Head Camera Angle Editor</h1>
-          <ol className={styles.stepsList}>
-            <li className={`${styles.stepItem} ${step1Done ? styles.stepDone : styles.stepCurrent}`}>
-              <span className={styles.stepNum}>1</span>
-              <span>Drop your video</span>
-            </li>
-            <li className={`${styles.stepItem} ${step2Done ? styles.stepDone : ""}`}>
-              <span className={styles.stepNum}>2</span>
-              <span>Drag angles onto the bar</span>
-            </li>
-            <li className={`${styles.stepItem} ${step1Done && step2Done ? styles.stepCurrent : ""}`}>
-              <span className={styles.stepNum}>3</span>
-              <span>Generate</span>
-            </li>
-          </ol>
-
-          <div className={styles.quickActions}>
-            <button
-              type="button"
-              className={styles.textBtn}
-              onClick={() => {
-                setSegments(DEMO_SEGMENTS);
-                setSelectedId("demo-2");
-              }}
-            >
-              <RotateCcw size={13} /> Demo cuts
-            </button>
-            <button type="button" className={styles.textBtn} onClick={() => setPayloadOpen(true)}>
-              <Code2 size={13} /> Inspect API &amp; FFmpeg
-            </button>
-          </div>
-        </div>
-
-        {/* Studio Workspace Grid */}
-        <div className={styles.workspace}>
-          {/* Left Sidebar: Elevation + 10 Draggable Angle Cards */}
-          <aside className={styles.sidebar} aria-label="Camera angle presets">
-            <div className={styles.elevationControl} role="group" aria-label="Camera elevation">
+      {/* Main Edge-to-Edge Editor Workspace */}
+      <main className={styles.workspace}>
+        {/* Left Angle Rail (2-column compact grid) */}
+        <aside className={styles.sidebar} aria-label="Camera angle presets">
+          <div className={styles.sidebarHeader}>
+            <div className={styles.sidebarTitleRow}>
+              <h1 className={styles.sidebarTitle}>Camera angles</h1>
+              <span className={styles.sidebarCaption}>Prompt elevation</span>
+            </div>
+            <div className={styles.elevationControl} role="group" aria-label="Camera elevation for AI prompts">
               {(["low", "eye", "high"] as Elevation[]).map((lvl) => (
                 <button
                   key={lvl}
@@ -421,23 +453,25 @@ export function StudioApp() {
                 </button>
               ))}
             </div>
+          </div>
 
-            <div className={styles.presetList}>
-              {ANGLE_PRESETS.map((preset) => (
-                <article
-                  key={preset.id}
-                  className={styles.presetCard}
-                  draggable
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData("application/x-angle-preset", preset.id);
-                    e.dataTransfer.effectAllowed = "copy";
-                  }}
-                  onClick={() => setLightboxPreset(preset)}
-                  onDoubleClick={(e) => {
-                    e.stopPropagation();
-                    addSegmentAt(preset.id, playheadSec);
-                  }}
-                >
+          <div className={styles.presetList}>
+            {ANGLE_PRESETS.map((preset) => (
+              <article
+                key={preset.id}
+                className={styles.presetCard}
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("application/x-angle-preset", preset.id);
+                  e.dataTransfer.effectAllowed = "copy";
+                }}
+                onClick={() => setLightboxPreset(preset)}
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  addSegmentAt(preset.id, playheadSec);
+                }}
+              >
+                <div className={styles.presetThumbWrap}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={preset.thumbnail}
@@ -445,42 +479,41 @@ export function StudioApp() {
                     className={styles.presetImg}
                     draggable={false}
                   />
-                  <div className={styles.presetOverlay}>
-                    <div className={styles.presetLabelRow}>
-                      <span className={styles.angleDot} style={{ backgroundColor: preset.dotColor }} />
-                      <span className={styles.presetLabel}>{preset.label}</span>
-                    </div>
-                    <div className={styles.presetActions}>
-                      {preset.supportsFreeCrop && <span className={styles.freeTag}>FREE</span>}
-                      <button
-                        type="button"
-                        className={styles.quickAddBtn}
-                        aria-label={`Add ${preset.label} cut to timeline`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          addSegmentAt(preset.id, playheadSec);
-                        }}
-                      >
-                        <Plus size={13} />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </aside>
+                  <button
+                    type="button"
+                    className={styles.quickAddBtn}
+                    aria-label={`Add ${preset.label} cut to timeline`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      addSegmentAt(preset.id, playheadSec);
+                    }}
+                  >
+                    <Plus size={13} />
+                  </button>
+                </div>
+                <div className={styles.presetMeta}>
+                  <span className={styles.presetLabel}>{preset.label}</span>
+                  <span className={preset.supportsFreeCrop ? styles.presetModeFree : styles.presetModeAi}>
+                    {preset.supportsFreeCrop ? "Free crop" : "AI cut"}
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </aside>
 
-          {/* Right Stage: Video Dropzone / Preview + Timeline + Inspector */}
-          <div className={styles.stage}>
-            <input
-              ref={fileInputRef}
-              id="video-file-input"
-              type="file"
-              accept="video/*"
-              className={styles.hiddenInput}
-              onChange={(e) => handleFileChosen(e.target.files?.[0])}
-            />
+        {/* Right Stage: Video Mat + Docked Timeline + Docked Bottom Bar */}
+        <div className={styles.stage}>
+          <input
+            ref={fileInputRef}
+            id="video-file-input"
+            type="file"
+            accept="video/*"
+            className={styles.hiddenInput}
+            onChange={(e) => handleFileChosen(e.target.files?.[0])}
+          />
 
+          <div className={styles.stageMat}>
             {!videoUrl ? (
               <div
                 id="video-dropzone"
@@ -507,16 +540,14 @@ export function StudioApp() {
                   }
                 }}
               >
-                <span className={styles.uploadIconCircle}>
-                  <Upload size={22} />
+                <span className={styles.uploadIcon} aria-hidden="true">
+                  <Upload size={18} />
                 </span>
-                <p className={styles.dropTitle}>Drop a talking-head video here, or click to choose one</p>
-                <p className={styles.dropHint}>Filmed from one spot, camera still · Ideal length: up to 30 seconds</p>
-                <div className={styles.dropBadges}>
-                  <span>Only edited cuts are billed</span>
-                  <span>Original audio preserved</span>
-                  <span>BYOK · $0 markup</span>
-                </div>
+                <p className={styles.dropTitle}>Drop a talking-head video here</p>
+                <p className={styles.dropHint}>
+                  MP4, MOV, or WebM · Static camera, single speaker · Up to 30 seconds
+                </p>
+                <span className={styles.dropAction}>Choose video</span>
               </div>
             ) : (
               <div className={styles.playerFrame}>
@@ -533,127 +564,54 @@ export function StudioApp() {
                   />
                   {playheadSegment && (
                     <div className={styles.liveCutBadge}>
-                      <span
-                        className={styles.angleDot}
-                        style={{ backgroundColor: getAnglePreset(playheadSegment.presetId).dotColor }}
-                      />
                       <span>{getAnglePreset(playheadSegment.presetId).label}</span>
                       <span className={styles.liveCutMode}>
-                        {playheadSegment.mode === "free" ? "Live crop preview · Free" : "AI re-angle cut"}
+                        {playheadSegment.mode === "free" ? "Live crop preview (Free)" : "AI angle cut"}
                       </span>
                     </div>
                   )}
                 </div>
 
                 <div className={styles.playerBar}>
-                  <button type="button" className={styles.playBtn} onClick={togglePlay} aria-label={isPlaying ? "Pause video" : "Play video"}>
-                    {isPlaying ? <Pause size={15} /> : <Play size={15} />}
+                  <button
+                    type="button"
+                    className={styles.playBtn}
+                    onClick={togglePlay}
+                    aria-label={isPlaying ? "Pause video" : "Play video"}
+                  >
+                    {isPlaying ? <Pause size={14} /> : <Play size={14} />}
                   </button>
                   <span className={styles.timeReadout}>
                     {playheadSec.toFixed(1)}s / {videoDuration.toFixed(1)}s
                   </span>
                   <span className={styles.fileChip}>
                     {videoFile?.name}
-                    {videoDims ? ` · ${videoDims.w}×${videoDims.h}` : ""}
+                    {videoDims ? ` · ${videoDims.w}x${videoDims.h}` : ""}
                   </span>
-                  <button type="button" className={styles.replaceBtn} onClick={() => fileInputRef.current?.click()}>
-                    Replace video
+                  <button
+                    type="button"
+                    className={styles.replaceBtn}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    Replace
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Timeline Bar */}
-            <TimelineEditor
-              durationSec={videoDuration}
-              playheadSec={playheadSec}
-              segments={segments}
-              selectedId={selectedId}
-              onSeek={handleSeek}
-              onSelect={setSelectedId}
-              onDropPreset={addSegmentAt}
-              onUpdateSegment={updateSegment}
-              onRemoveSegment={removeSegment}
-            />
-
-            {/* Selected Cut Inspector (appears only when a cut is selected) */}
-            {selectedSegment && (
-              <div className={styles.inspector}>
-                <div className={styles.inspectorHead}>
-                  <div className={styles.inspectorTitle}>
-                    <span
-                      className={styles.angleDot}
-                      style={{ backgroundColor: getAnglePreset(selectedSegment.presetId).dotColor }}
-                    />
-                    <strong>{getAnglePreset(selectedSegment.presetId).label}</strong>
-                    <span className={styles.inspectorTime}>
-                      {selectedSegment.startSec.toFixed(1)}s – {selectedSegment.endSec.toFixed(1)}s (
-                      {(selectedSegment.endSec - selectedSegment.startSec).toFixed(1)}s)
-                    </span>
-                  </div>
-
-                  <div className={styles.inspectorActions}>
-                    {getAnglePreset(selectedSegment.presetId).supportsFreeCrop && (
-                      <div className={styles.miniSegmented}>
-                        <button
-                          type="button"
-                          className={`${styles.miniSegBtn} ${selectedSegment.mode === "free" ? styles.miniSegActive : ""}`}
-                          onClick={() => updateSegment(selectedSegment.id, { mode: "free" })}
-                        >
-                          <Scissors size={11} /> Free Crop ($0)
-                        </button>
-                        <button
-                          type="button"
-                          className={`${styles.miniSegBtn} ${selectedSegment.mode === "ai" ? styles.miniSegActive : ""}`}
-                          onClick={() => updateSegment(selectedSegment.id, { mode: "ai" })}
-                        >
-                          <Sparkles size={11} /> AI Angle
-                        </button>
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      className={styles.ghostDangerBtn}
-                      onClick={() => removeSegment(selectedSegment.id)}
-                    >
-                      <Trash2 size={13} /> Remove
-                    </button>
-                  </div>
-                </div>
-
-                {selectedSegment.mode === "ai" ? (
-                  <p className={styles.inspectorPrompt}>
-                    {buildAnglePrompt({
-                      presetId: selectedSegment.presetId,
-                      elevation,
-                      modelId: settings.modelId,
-                      customNote: selectedSegment.customNote,
-                    })}
-                  </p>
-                ) : (
-                  <p className={styles.inspectorPrompt}>
-                    Instant zero-cost digital zoom/tilt rendered via FFmpeg on your source video — saves AI credits for
-                    true multi-angle cuts like Side shot or Behind the shoulder.
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* Global Notice */}
             {globalNotice && (
               <div className={styles.noticeBar} role="alert">
-                <AlertCircle size={15} />
+                <AlertCircle size={15} aria-hidden="true" />
                 <span>{globalNotice}</span>
               </div>
             )}
 
-            {/* Active Job Progress Panel */}
             {activeJobsList.length > 0 && (
               <section className={styles.jobsPanel} aria-label="Generation progress">
                 <div className={styles.jobsHeader}>
-                  <h3>Generation Queue</h3>
+                  <h3>Generation queue</h3>
                   <span className={styles.jobsHint}>
-                    P50 latency: {activeModel.p50LatencyLabel} · Failed tasks cost $0 on Kie.ai
+                    Median latency: {activeModel.p50LatencyLabel} · Failed tasks cost $0 on Kie.ai
                   </span>
                 </div>
                 <div className={styles.jobsList}>
@@ -663,7 +621,6 @@ export function StudioApp() {
                     return (
                       <div key={job.segmentId} className={styles.jobRow}>
                         <div className={styles.jobInfo}>
-                          <span className={styles.angleDot} style={{ backgroundColor: preset?.dotColor ?? "#6ee7b7" }} />
                           <strong>{preset?.label ?? "Angle cut"}</strong>
                           {seg && (
                             <span className={styles.jobRange}>
@@ -673,20 +630,20 @@ export function StudioApp() {
                           {job.taskId && <code className={styles.taskId}>{job.taskId}</code>}
                         </div>
 
-                        <div className={styles.jobStatus}>
+                        <div>
                           {job.status === "ready-free" && (
-                            <span className={styles.badgeFree}>
-                              <Scissors size={12} /> Local FFmpeg ($0)
-                            </span>
+                            <span className={styles.badgeFree}>Local FFmpeg ($0)</span>
                           )}
-                          {(job.status === "uploading" || job.status === "queued" || job.status === "processing") && (
+                          {(job.status === "uploading" ||
+                            job.status === "queued" ||
+                            job.status === "processing") && (
                             <span className={styles.badgeRunning}>
                               <Loader2 size={12} className={styles.spin} />
                               {job.status === "uploading"
-                                ? "Uploading clip..."
+                                ? "Uploading..."
                                 : job.status === "queued"
-                                  ? "Submitting task..."
-                                  : "Rendering on Kie.ai..."}
+                                  ? "Submitting..."
+                                  : "Rendering..."}
                             </span>
                           )}
                           {job.status === "completed" && job.outputUrl && (
@@ -712,87 +669,222 @@ export function StudioApp() {
               </section>
             )}
           </div>
-        </div>
 
-        {/* Bottom Generation & Cost Bar */}
-        <footer className={styles.bottomBar}>
-          <div className={styles.controlsLeft}>
-            <div className={styles.segmented} role="group" aria-label="Output resolution">
-              {(["480p", "720p", "1080p"] as Resolution[]).map((res) => (
-                <button
-                  key={res}
-                  type="button"
-                  className={`${styles.segBtn} ${resolution === res ? styles.segBtnActive : ""}`}
-                  aria-pressed={resolution === res}
-                  onClick={() => setResolution(res)}
-                >
-                  {res}
-                </button>
-              ))}
-            </div>
-
-            <select
-              aria-label="Select AI video model"
-              className={styles.bottomModelSelect}
-              value={settings.modelId}
-              onChange={(e) => handleSaveSettings({ ...settings, modelId: e.target.value as ModelKey })}
-            >
-              {VIDEO_MODELS.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} {m.billsInputVideo ? "(in+out billed)" : ""}
-                </option>
-              ))}
-            </select>
-
-            <label className={styles.togglePill}>
-              <input
-                type="checkbox"
-                checked={settings.upscaleTo1080p}
-                onChange={(e) => handleSaveSettings({ ...settings, upscaleTo1080p: e.target.checked })}
-              />
-              <span>Upscale 1080p</span>
-            </label>
-
-            <label className={styles.togglePill} title="Keep original audio track instead of regenerating speech">
-              <input
-                type="checkbox"
-                checked={settings.keepOriginalAudio}
-                onChange={(e) => handleSaveSettings({ ...settings, keepOriginalAudio: e.target.checked })}
-              />
-              <Volume2 size={13} />
-              <span>Keep audio</span>
-            </label>
-          </div>
-
-          <div className={styles.controlsRight}>
-            <div className={styles.costSummary}>
-              <div className={styles.costTop}>
-                <span className={styles.costAmount}>{formatUsd(cost.totalCost)}</span>
-                {cost.savingsVsSeedancePct > 0 && (
-                  <span className={styles.savingsTag}>{cost.savingsVsSeedancePct}% cheaper vs Seedance 2.5</span>
+          {/* Docked Timeline Panel with Inline Selected-Cut Inspector */}
+          <section className={styles.timelineDock} aria-label="Timeline and cut inspector">
+            <div className={styles.timelineToolbar}>
+              <div className={styles.timelineToolbarLeft}>
+                <span className={styles.timelineLabel}>Timeline</span>
+                <span className={styles.timeReadout}>
+                  {playheadSec.toFixed(1)}s / {videoDuration.toFixed(1)}s
+                </span>
+                {segments.length === 0 ? (
+                  <button
+                    type="button"
+                    className={styles.inlineBtn}
+                    onClick={() => {
+                      setSegments(EXAMPLE_SEGMENTS);
+                      setSelectedId(null);
+                    }}
+                  >
+                    Load example cuts
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.inlineBtnMuted}
+                    onClick={() => {
+                      setSegments([]);
+                      setSelectedId(null);
+                    }}
+                  >
+                    Clear cuts
+                  </button>
                 )}
               </div>
-              <span className={styles.costDetail}>
-                {cost.aiSeconds}s AI · {cost.freeSeconds}s free · ~{cost.estimatedCredits} Kie credits
-                {cost.needsUpscale ? ` (+${formatUsd(cost.upscaleCost)} upscale)` : ""}
-              </span>
+
+              {selectedSegment && (
+                <div className={styles.inspectorInline}>
+                  <span className={styles.inspectorName}>
+                    {getAnglePreset(selectedSegment.presetId).label}
+                  </span>
+                  <span className={styles.inspectorTime}>
+                    {selectedSegment.startSec.toFixed(1)}s–{selectedSegment.endSec.toFixed(1)}s (
+                    {(selectedSegment.endSec - selectedSegment.startSec).toFixed(1)}s)
+                  </span>
+                  {getAnglePreset(selectedSegment.presetId).supportsFreeCrop && (
+                    <div className={styles.miniSegmented}>
+                      <button
+                        type="button"
+                        className={`${styles.miniSegBtn} ${
+                          selectedSegment.mode === "free" ? styles.miniSegActive : ""
+                        }`}
+                        onClick={() => updateSegment(selectedSegment.id, { mode: "free" })}
+                      >
+                        Free crop ($0)
+                      </button>
+                      <button
+                        type="button"
+                        className={`${styles.miniSegBtn} ${
+                          selectedSegment.mode === "ai" ? styles.miniSegActive : ""
+                        }`}
+                        onClick={() => updateSegment(selectedSegment.id, { mode: "ai" })}
+                      >
+                        AI angle
+                      </button>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    className={styles.ghostDangerBtn}
+                    onClick={() => removeSegment(selectedSegment.id)}
+                  >
+                    <Trash2 size={12} /> Remove
+                  </button>
+                </div>
+              )}
             </div>
 
-            <button
-              type="button"
-              id="generate-btn"
-              className={styles.generateBtn}
-              disabled={generating || segments.length === 0}
-              onClick={handleGenerate}
-            >
-              {generating ? <Loader2 size={16} className={styles.spin} /> : <Sparkles size={16} />}
-              <span>{generating ? "Generating..." : hasApiKey ? "Generate" : "Add Key & Generate"}</span>
-            </button>
-          </div>
-        </footer>
+            <TimelineEditor
+              durationSec={videoDuration}
+              playheadSec={playheadSec}
+              segments={segments}
+              selectedId={selectedId}
+              onSeek={handleSeek}
+              onSelect={setSelectedId}
+              onDropPreset={addSegmentAt}
+              onUpdateSegment={updateSegment}
+              onRemoveSegment={removeSegment}
+            />
+
+            {selectedSegment && (
+              <div className={styles.inspectorPromptBar} title={
+                selectedSegment.mode === "ai"
+                  ? buildAnglePrompt({
+                      presetId: selectedSegment.presetId,
+                      elevation,
+                      modelId: settings.modelId,
+                      customNote: selectedSegment.customNote,
+                    })
+                  : undefined
+              }>
+                {selectedSegment.mode === "ai"
+                  ? `Prompt: ${buildAnglePrompt({
+                      presetId: selectedSegment.presetId,
+                      elevation,
+                      modelId: settings.modelId,
+                      customNote: selectedSegment.customNote,
+                    })}`
+                  : "Free crop: rendered locally with FFmpeg digital zoom/tilt on your source clip ($0)."}
+              </div>
+            )}
+          </section>
+        </div>
       </main>
 
-      {/* Native <dialog> Modals */}
+      {/* Bottom Docked Controls & Cost Bar */}
+      <footer className={styles.bottomBar}>
+            <div className={styles.controlsLeft}>
+              <div className={styles.segmented} role="group" aria-label="Output resolution">
+                {(["480p", "720p", "1080p"] as Resolution[]).map((res) => {
+                  const supported = activeModel.supportedResolutions.includes(res);
+                  const isActive = cost.effectiveResolution === res;
+                  return (
+                    <button
+                      key={res}
+                      type="button"
+                      disabled={!supported}
+                      title={
+                        supported
+                          ? `${res} output (${formatUsd(activeModel.ratePerSec[res])}/s)`
+                          : `${activeModel.name} supports ${activeModel.supportedResolutions.join(", ")} only`
+                      }
+                      className={`${styles.segBtn} ${isActive ? styles.segBtnActive : ""}`}
+                      aria-pressed={isActive}
+                      onClick={() => setResolution(res)}
+                    >
+                      {res}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <select
+                aria-label="Select AI video model"
+                className={styles.bottomModelSelect}
+                value={settings.modelId}
+                onChange={(e) =>
+                  handleSaveSettings({ ...settings, modelId: e.target.value as ModelKey })
+                }
+              >
+                {VIDEO_MODELS.map((m) => {
+                  const minRate = Math.min(...m.supportedResolutions.map((r) => m.ratePerSec[r]));
+                  return (
+                    <option key={m.id} value={m.id}>
+                      {m.name} · {formatUsd(minRate)}/s{m.billsInputVideo ? " (in+out)" : ""}
+                    </option>
+                  );
+                })}
+              </select>
+
+              <label
+                className={`${styles.checkOption} ${upscaleDisabled ? styles.checkOptionDisabled : ""}`}
+                title={
+                  upscaleDisabled
+                    ? "Already outputting native 1080p"
+                    : "Chain Kie Video Upscaler to 1080p ($0.0075/s)"
+                }
+              >
+                <input
+                  type="checkbox"
+                  disabled={upscaleDisabled}
+                  checked={settings.upscaleTo1080p && !upscaleDisabled}
+                  onChange={(e) =>
+                    handleSaveSettings({ ...settings, upscaleTo1080p: e.target.checked })
+                  }
+                />
+                <span>Upscale 1080p</span>
+              </label>
+
+              <label
+                className={styles.checkOption}
+                title="Keep original audio track instead of regenerating speech"
+              >
+                <input
+                  type="checkbox"
+                  checked={settings.keepOriginalAudio}
+                  onChange={(e) =>
+                    handleSaveSettings({ ...settings, keepOriginalAudio: e.target.checked })
+                  }
+                />
+                <span>Keep audio</span>
+              </label>
+            </div>
+
+            <div className={styles.controlsRight}>
+              <div className={styles.costSummary}>
+                <span className={styles.costAmount}>{formatUsd(cost.totalCost)}</span>
+                <span className={styles.costDetail}>
+                  {cost.aiSeconds}s AI · {cost.freeSeconds}s free · ~{cost.estimatedCredits} Kie credits
+                  {cost.needsUpscale ? ` (+${formatUsd(cost.upscaleCost)} upscale)` : ""}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                id="generate-btn"
+                className={styles.generateBtn}
+                disabled={generating || segments.length === 0}
+                onClick={handleGenerate}
+              >
+                {generating && <Loader2 size={15} className={styles.spin} />}
+                <span>
+                  {generating ? "Generating..." : hasApiKey ? "Generate" : "Add Key & Generate"}
+                </span>
+              </button>
+            </div>
+          </footer>
+
       <ApiKeyModal
         key={apiModalOpen ? "api-open" : "api-closed"}
         open={apiModalOpen}
