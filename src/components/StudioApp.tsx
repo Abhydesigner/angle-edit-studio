@@ -354,13 +354,6 @@ export function StudioApp() {
         </div>
 
         <nav className={styles.headerMeta} aria-label="Workflow status">
-          <div className={styles.modelChip}>
-            <span className={styles.modelChipLabel}>Model</span>
-            <span className={styles.modelChipValue}>
-              {settings.modelId === "custom" ? settings.customModelId || "Custom" : activeModel.name}
-            </span>
-          </div>
-
           <button
             type="button"
             id="open-api-key-btn"

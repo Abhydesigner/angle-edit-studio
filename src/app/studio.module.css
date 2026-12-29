@@ -1,7 +1,8 @@
 .appShell {
-  min-height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .srOnly {
@@ -19,12 +20,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 24px;
+  padding: 10px 18px;
   border-bottom: 1px solid var(--border-subtle);
-  background: rgba(11, 15, 14, 0.72);
+  background: rgba(11, 15, 14, 0.85);
   backdrop-filter: blur(12px);
-  position: sticky;
-  top: 0;
+  flex-shrink: 0;
   z-index: 20;
 }
 
@@ -35,9 +35,9 @@
 }
 
 .brandMark {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
   background: var(--surface-3);
@@ -46,19 +46,19 @@
 }
 
 .brandName {
-  font-size: 1rem;
+  font-size: 0.96rem;
   font-weight: 650;
   letter-spacing: -0.02em;
 }
 
 .phasePill {
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-family: var(--font-geist-mono), monospace;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   background: var(--surface-2);
   border: 1px solid var(--border-subtle);
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
 }
 
 .headerMeta {
@@ -67,35 +67,15 @@
   gap: 10px;
 }
 
-.modelChip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-1);
-  border: 1px solid var(--border-subtle);
-  font-size: 0.8rem;
-}
-
-.modelChipLabel {
-  color: var(--text-muted);
-}
-
-.modelChipValue {
-  color: var(--text-primary);
-  font-weight: 550;
-}
-
 .apiKeyBtn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 14px;
-  border-radius: var(--radius-pill);
+  padding: 6px 13px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   background: var(--surface-2);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 550;
   cursor: pointer;
   transition: background 140ms ease, border-color 140ms ease;
@@ -122,13 +102,13 @@
 /* Main */
 .main {
   flex: 1;
+  min-height: 0;
   width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 18px 24px 28px;
+  padding: 12px 18px 14px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
+  overflow: hidden;
 }
 
 /* Workflow Step Bar */
@@ -138,6 +118,7 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
 .stepsList {
@@ -216,22 +197,26 @@
 
 /* Workspace Grid */
 .workspace {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-columns: 268px minmax(0, 1fr);
   gap: 14px;
-  align-items: start;
+  align-items: stretch;
 }
 
 /* Left Sidebar */
 .sidebar {
   background: var(--surface-1);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 425px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .elevationControl {
@@ -397,6 +382,8 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
 }
 
 .hiddenInput {
@@ -404,8 +391,9 @@
 }
 
 .dropzone {
-  min-height: 300px;
-  border-radius: var(--radius-lg);
+  flex: 1;
+  min-height: 220px;
+  border-radius: var(--radius-md);
   border: 1px dashed rgba(255, 255, 255, 0.16);
   background: var(--surface-1);
   display: flex;
@@ -438,13 +426,13 @@
 }
 
 .dropTitle {
-  font-size: 1.02rem;
+  font-size: 1.05rem;
   font-weight: 560;
   color: var(--text-primary);
 }
 
 .dropHint {
-  font-size: 0.84rem;
+  font-size: 0.85rem;
   color: var(--text-muted);
 }
 
@@ -467,7 +455,11 @@
 
 /* Video Player */
 .playerFrame {
-  border-radius: var(--radius-lg);
+  flex: 1;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
   background: var(--surface-1);
   overflow: hidden;
@@ -475,9 +467,9 @@
 
 .videoViewport {
   position: relative;
+  flex: 1;
+  min-height: 0;
   background: #050706;
-  aspect-ratio: 16 / 9;
-  max-height: 315px;
   width: 100%;
   overflow: hidden;
   display: grid;
@@ -572,6 +564,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .timelineRuler {
@@ -949,9 +942,10 @@
   gap: 16px;
   flex-wrap: wrap;
   padding: 12px 16px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--surface-1);
   border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
 }
 
 .controlsLeft,
@@ -1446,11 +1440,22 @@
 
 /* Responsive */
 @media (max-width: 900px) {
+  .appShell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .main {
+    overflow: visible;
+  }
+
   .workspace {
     grid-template-columns: 1fr;
   }
 
   .sidebar {
+    height: auto;
     max-height: none;
   }
 
@@ -1470,9 +1475,5 @@
   .main {
     padding-left: 14px;
     padding-right: 14px;
-  }
-
-  .modelChip {
-    display: none;
   }
 }
