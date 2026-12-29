@@ -12,6 +12,8 @@ import {
   Pause,
   Play,
   Plus,
+  RectangleHorizontal,
+  RectangleVertical,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -21,6 +23,7 @@ import {
   getEffectiveResolution,
   getModelSpec,
   VIDEO_MODELS,
+  type AspectRatio,
   type Elevation,
   type ModelKey,
   type Resolution,
@@ -53,6 +56,9 @@ const EXAMPLE_SEGMENTS: TimelineSegment[] = [
   { id: "example-3", presetId: "side-shot", startSec: 21, endSec: 25, mode: "ai" },
 ];
 
+const PROJECT_NAME_KEY = "reangle_project_name_v1";
+const ASPECT_RATIO_KEY = "reangle_aspect_ratio_v1";
+
 export function StudioApp() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -60,7 +66,9 @@ export function StudioApp() {
   const [settings, setSettings] = useState<ByokSettings>(DEFAULT_SETTINGS);
   const [hydrated, setHydrated] = useState(false);
 
-  const [elevation, setElevation] = useState<Elevation>("eye");
+  const [projectName, setProjectName] = useState<string>("Untitled project");
+  const [elevationFilter, setElevationFilter] = useState<"all" | Elevation>("all");
+  const [aspectRatio, setAspectRatio] = useState<AspectRatio>("16:9");
   const [resolution, setResolution] = useState<Resolution>("720p");
 
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -82,13 +90,46 @@ export function StudioApp() {
   const [jobs, setJobs] = useState<Record<string, SegmentJobState>>({});
   const [globalNotice, setGlobalNotice] = useState<string | null>(null);
 
+  const elevation: Elevation = elevationFilter === "all" ? "eye" : elevationFilter;
+
+  const filteredPresets = useMemo(() => {
+    if (elevationFilter === "all") return ANGLE_PRESETS;
+    return ANGLE_PRESETS.filter((p) => p.elevations.includes(elevationFilter));
+  }, [elevationFilter]);
+
   useEffect(() => {
     const loaded = loadByokSettings();
     setSettings(loaded);
     const spec = getModelSpec(loaded.modelId);
     setResolution((prev) => getEffectiveResolution(spec, prev));
+    try {
+      const savedName = window.localStorage.getItem(PROJECT_NAME_KEY);
+      if (savedName !== null) setProjectName(savedName);
+      const savedRatio = window.localStorage.getItem(ASPECT_RATIO_KEY);
+      if (savedRatio === "16:9" || savedRatio === "9:16") setAspectRatio(savedRatio);
+    } catch {
+      // ignore storage errors
+    }
     setHydrated(true);
   }, []);
+
+  const handleProjectNameChange = (value: string) => {
+    setProjectName(value);
+    try {
+      window.localStorage.setItem(PROJECT_NAME_KEY, value);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleAspectRatioChange = (next: AspectRatio) => {
+    setAspectRatio(next);
+    try {
+      window.localStorage.setItem(ASPECT_RATIO_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   useEffect(() => {
     return () => {
@@ -239,10 +280,11 @@ export function StudioApp() {
       segment: target,
       elevation,
       resolution: cost.effectiveResolution,
+      aspectRatio,
       videoUrl: "https://tempfile.redpandaai.co/kieai/uploaded/segment_cut.mp4",
     });
     return JSON.stringify(payload, null, 2);
-  }, [selectedSegment, segments, settings, elevation, cost.effectiveResolution]);
+  }, [selectedSegment, segments, settings, elevation, cost.effectiveResolution, aspectRatio]);
 
   const ffmpegCommand = useMemo(() => buildFfmpegCommand(segments), [segments]);
 
@@ -304,6 +346,7 @@ export function StudioApp() {
               segment: seg,
               elevation,
               resolution: cost.effectiveResolution,
+              aspectRatio,
               videoUrl: uploadedUrl,
             });
             const taskId = await provider.createTask(payload);
@@ -383,9 +426,19 @@ export function StudioApp() {
           <span className={styles.crumbSlash} aria-hidden="true">
             /
           </span>
-          <span className={styles.crumbLabel}>
-            {videoFile ? videoFile.name : "Untitled clip"}
-          </span>
+          <input
+            type="text"
+            id="project-name-input"
+            className={styles.projectNameInput}
+            value={projectName}
+            onChange={(e) => handleProjectNameChange(e.target.value)}
+            onBlur={() => {
+              if (!projectName.trim()) handleProjectNameChange("Untitled project");
+            }}
+            placeholder="Untitled project"
+            aria-label="Project name"
+            maxLength={60}
+          />
         </div>
 
         <ol className={styles.stepsList} aria-label="Editing steps">
@@ -438,25 +491,56 @@ export function StudioApp() {
           <div className={styles.sidebarHeader}>
             <div className={styles.sidebarTitleRow}>
               <h1 className={styles.sidebarTitle}>Camera angles</h1>
-              <span className={styles.sidebarCaption}>Prompt elevation</span>
+              <span className={styles.sidebarCaption}>
+                {filteredPresets.length} of {ANGLE_PRESETS.length}
+              </span>
             </div>
-            <div className={styles.elevationControl} role="group" aria-label="Camera elevation for AI prompts">
-              {(["low", "eye", "high"] as Elevation[]).map((lvl) => (
+
+            <div className={styles.elevationControl4} role="group" aria-label="Filter camera angles by height">
+              {(
+                [
+                  { id: "all", label: "All" },
+                  { id: "low", label: ELEVATION_LABELS.low.label },
+                  { id: "eye", label: "Eye" },
+                  { id: "high", label: ELEVATION_LABELS.high.label },
+                ] as { id: "all" | Elevation; label: string }[]
+              ).map((opt) => (
                 <button
-                  key={lvl}
+                  key={opt.id}
                   type="button"
-                  className={`${styles.elevBtn} ${elevation === lvl ? styles.elevBtnActive : ""}`}
-                  aria-pressed={elevation === lvl}
-                  onClick={() => setElevation(lvl)}
+                  className={`${styles.elevBtn} ${elevationFilter === opt.id ? styles.elevBtnActive : ""}`}
+                  aria-pressed={elevationFilter === opt.id}
+                  onClick={() => setElevationFilter(opt.id)}
                 >
-                  {ELEVATION_LABELS[lvl].label}
+                  {opt.label}
                 </button>
               ))}
+            </div>
+
+            <div className={styles.aspectControl} role="group" aria-label="Video orientation">
+              <button
+                type="button"
+                className={`${styles.aspectBtn} ${aspectRatio === "16:9" ? styles.elevBtnActive : ""}`}
+                aria-pressed={aspectRatio === "16:9"}
+                onClick={() => handleAspectRatioChange("16:9")}
+              >
+                <RectangleHorizontal size={13} aria-hidden="true" />
+                <span>16:9</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.aspectBtn} ${aspectRatio === "9:16" ? styles.elevBtnActive : ""}`}
+                aria-pressed={aspectRatio === "9:16"}
+                onClick={() => handleAspectRatioChange("9:16")}
+              >
+                <RectangleVertical size={13} aria-hidden="true" />
+                <span>9:16</span>
+              </button>
             </div>
           </div>
 
           <div className={styles.presetList}>
-            {ANGLE_PRESETS.map((preset) => (
+            {filteredPresets.map((preset) => (
               <article
                 key={preset.id}
                 className={styles.presetCard}
@@ -471,7 +555,11 @@ export function StudioApp() {
                   addSegmentAt(preset.id, playheadSec);
                 }}
               >
-                <div className={styles.presetThumbWrap}>
+                <div
+                  className={`${styles.presetThumbWrap} ${
+                    aspectRatio === "9:16" ? styles.presetThumbVertical : ""
+                  }`}
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={preset.thumbnail}
@@ -517,7 +605,9 @@ export function StudioApp() {
             {!videoUrl ? (
               <div
                 id="video-dropzone"
-                className={`${styles.dropzone} ${dropActive ? styles.dropzoneActive : ""}`}
+                className={`${styles.dropzone} ${
+                  aspectRatio === "9:16" ? styles.dropzoneVertical : ""
+                } ${dropActive ? styles.dropzoneActive : ""}`}
                 onClick={() => fileInputRef.current?.click()}
                 onDragOver={(e) => {
                   if (e.dataTransfer.types.includes("Files")) {
@@ -550,7 +640,11 @@ export function StudioApp() {
                 <span className={styles.dropAction}>Choose video</span>
               </div>
             ) : (
-              <div className={styles.playerFrame}>
+              <div
+                className={`${styles.playerFrame} ${
+                  aspectRatio === "9:16" ? styles.playerFrameVertical : ""
+                }`}
+              >
                 <div className={styles.videoViewport}>
                   <video
                     ref={videoRef}

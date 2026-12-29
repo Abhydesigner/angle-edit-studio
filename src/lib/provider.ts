@@ -1,4 +1,4 @@
-import { getEffectiveResolution, getModelSpec, type Elevation, type Resolution } from "./models";
+import { getEffectiveResolution, getModelSpec, type AspectRatio, type Elevation, type Resolution } from "./models";
 import { buildAnglePrompt, getAnglePreset } from "./presets";
 import type { ByokSettings, TimelineSegment } from "./storage";
 
@@ -16,10 +16,12 @@ export function buildKieTaskPayload(params: {
   segment: TimelineSegment;
   elevation: Elevation;
   resolution: Resolution;
+  aspectRatio?: AspectRatio;
   videoUrl: string;
 }): KieTaskPayload {
   const spec = getModelSpec(params.settings.modelId);
   const effRes = getEffectiveResolution(spec, params.resolution);
+  const aspectRatio = params.aspectRatio ?? "16:9";
   const duration = Math.max(4, Math.min(spec.maxDurationSec, Math.round(params.segment.endSec - params.segment.startSec)));
   const resolvedModel =
     params.settings.modelId === "custom"
@@ -41,7 +43,7 @@ export function buildKieTaskPayload(params: {
         reference_task_type: "edit",
         reference_video_urls: [params.videoUrl],
         resolution: effRes.toUpperCase(), // HappyWan requires uppercase 480P/720P/1080P
-        aspect_ratio: "adaptive",
+        aspect_ratio: aspectRatio,
         duration: -1,
         audio: !params.settings.keepOriginalAudio,
       },
@@ -56,7 +58,7 @@ export function buildKieTaskPayload(params: {
         reference_video_urls: [params.videoUrl],
         duration,
         resolution: "1080p",
-        aspect_ratio: "16:9",
+        aspect_ratio: aspectRatio,
         generate_audio: !params.settings.keepOriginalAudio,
       },
     };
@@ -70,6 +72,7 @@ export function buildKieTaskPayload(params: {
         reference_video_urls: [params.videoUrl],
         duration: Math.min(15, duration),
         resolution: effRes === "1080p" ? "720p" : effRes,
+        aspect_ratio: aspectRatio,
       },
     };
   }
@@ -82,6 +85,7 @@ export function buildKieTaskPayload(params: {
         reference_video_urls: [params.videoUrl],
         duration: Math.min(15, duration),
         resolution: effRes === "480p" ? "360p" : effRes,
+        aspect_ratio: aspectRatio,
       },
     };
   }
@@ -93,7 +97,7 @@ export function buildKieTaskPayload(params: {
       prompt,
       reference_videos: [params.videoUrl],
       duration,
-      ratio: "auto",
+      ratio: aspectRatio,
       resolution: "720p",
     },
   };

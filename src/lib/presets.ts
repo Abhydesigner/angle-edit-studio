@@ -7,6 +7,8 @@ export interface AnglePreset {
   thumbnail: string;
   shortHint: string;
   promptTemplate: string;
+  /** Which elevation filter tabs should display this angle */
+  elevations: Elevation[];
   /** Whether this cut can run at $0 via local FFmpeg crop/rotate instead of AI */
   supportsFreeCrop: boolean;
   /** Preview CSS transform when running in Free Digital mode */
@@ -32,6 +34,8 @@ export const ELEVATION_LABELS: Record<Elevation, { label: string; promptClause: 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const asset = (path: string) => `${BASE_PATH}${path}`;
 
+export const HERO_CAMERA_ICON = asset("/icons/hero-camera-3d.jpg");
+
 export const ANGLE_PRESETS: AnglePreset[] = [
   {
     id: "top-down",
@@ -41,6 +45,7 @@ export const ANGLE_PRESETS: AnglePreset[] = [
     shortHint: "Overhead birds-eye desk view",
     promptTemplate:
       "Reframe the talking-head subject from a direct overhead top-down birds-eye camera angle looking straight down at the desk and speaker",
+    elevations: ["high"],
     supportsFreeCrop: false,
   },
   {
@@ -51,6 +56,7 @@ export const ANGLE_PRESETS: AnglePreset[] = [
     shortHint: "45° classic podcast B-cam",
     promptTemplate:
       "Shift the camera 45 degrees to a cinematic three-quarter side angle keeping the same speaker, outfit, lighting, microphone, and lip movement",
+    elevations: ["eye"],
     supportsFreeCrop: false,
   },
   {
@@ -61,6 +67,7 @@ export const ANGLE_PRESETS: AnglePreset[] = [
     shortHint: "90° clean profile shot",
     promptTemplate:
       "Shift the camera to a crisp 90-degree side profile shot of the speaker talking into the microphone while keeping lighting and timing identical",
+    elevations: ["eye"],
     supportsFreeCrop: false,
   },
   {
@@ -71,6 +78,7 @@ export const ANGLE_PRESETS: AnglePreset[] = [
     shortHint: "Heroic upward perspective",
     promptTemplate:
       "Move the camera lower near desk level tilting upward for a dramatic low-angle shot of the speaker delivering the exact same performance",
+    elevations: ["low"],
     supportsFreeCrop: false,
   },
   {
@@ -81,6 +89,7 @@ export const ANGLE_PRESETS: AnglePreset[] = [
     shortHint: "Elevated downward B-cam",
     promptTemplate:
       "Raise the camera above head height angled downward toward the speaker and desk while preserving identical expression, speech timing, and room light",
+    elevations: ["high"],
     supportsFreeCrop: false,
   },
   {
@@ -91,6 +100,7 @@ export const ANGLE_PRESETS: AnglePreset[] = [
     shortHint: "Tight 85mm punch-in framing",
     promptTemplate:
       "Cut to a tight cinematic close-up portrait framing the speaker's face and shoulders with shallow depth of field while keeping lip-sync exact",
+    elevations: ["eye"],
     supportsFreeCrop: true,
     previewTransform: "scale(1.38) translateY(4%)",
     ffmpegFilter: "crop=iw/1.38:ih/1.38:(iw-iw/1.38)/2:(ih-ih/1.38)*0.32,scale=iw:ih",
@@ -103,6 +113,7 @@ export const ANGLE_PRESETS: AnglePreset[] = [
     shortHint: "Establishing room shot",
     promptTemplate:
       "Pull the camera back to a wide establishing studio shot showing more of the desk, room walls, and natural lighting while keeping the speaker identical",
+    elevations: ["low", "eye", "high"],
     supportsFreeCrop: false,
   },
   {
@@ -113,6 +124,7 @@ export const ANGLE_PRESETS: AnglePreset[] = [
     shortHint: "Over-the-shoulder cutaway",
     promptTemplate:
       "Reposition the camera behind the speaker's shoulder looking toward the desk, microphone, and studio space while preserving lighting and continuity",
+    elevations: ["eye", "high"],
     supportsFreeCrop: false,
   },
   {
@@ -123,6 +135,7 @@ export const ANGLE_PRESETS: AnglePreset[] = [
     shortHint: "Tilted horizon energy cut",
     promptTemplate:
       "Apply a dynamic 12-degree Dutch angle horizon tilt to the camera framing for visual emphasis while keeping the speaker and audio synchronized",
+    elevations: ["low", "eye"],
     supportsFreeCrop: true,
     previewTransform: "rotate(-7deg) scale(1.22)",
     ffmpegFilter: "rotate=-7*PI/180,crop=iw/1.22:ih/1.22",
@@ -135,6 +148,7 @@ export const ANGLE_PRESETS: AnglePreset[] = [
     shortHint: "Macro punch-in on eyes & expression",
     promptTemplate:
       "Cut to an intimate extreme close-up focused tightly on the speaker's eyes and facial expression with rich cinema depth of field",
+    elevations: ["eye"],
     supportsFreeCrop: true,
     previewTransform: "scale(1.85) translateY(8%)",
     ffmpegFilter: "crop=iw/1.85:ih/1.85:(iw-iw/1.85)/2:(ih-ih/1.85)*0.24,scale=iw:ih",

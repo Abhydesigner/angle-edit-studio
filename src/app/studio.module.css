@@ -73,6 +73,32 @@
   text-overflow: ellipsis;
 }
 
+.projectNameInput {
+  width: clamp(130px, 16vw, 240px);
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 4px 8px;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.projectNameInput:hover {
+  background: var(--bg-subtle);
+  border-color: var(--border-subtle);
+}
+
+.projectNameInput:focus {
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+}
+
+.projectNameInput::placeholder {
+  color: var(--ink-muted);
+}
+
 .stepsList {
   list-style: none;
   display: flex;
@@ -241,6 +267,47 @@
   border: 1px solid var(--border-subtle);
 }
 
+.elevationControl4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.aspectControl {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.aspectBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.74rem;
+  font-weight: 500;
+  font-family: var(--font-mono);
+  padding: 5px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.aspectBtn:hover {
+  color: var(--ink);
+}
+
 .elevBtn {
   border: 1px solid transparent;
   background: transparent;
@@ -298,7 +365,9 @@
 
 .presetThumbWrap {
   position: relative;
+  width: 100%;
   aspect-ratio: 16 / 9;
+  flex-shrink: 0;
   background: #171614;
   overflow: hidden;
 }
@@ -414,6 +483,27 @@
 .dropzoneActive {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+.presetThumbVertical {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  flex-shrink: 0;
+}
+
+.dropzoneVertical {
+  width: auto;
+  height: 100%;
+  aspect-ratio: 9 / 16;
+  max-width: 340px;
+  padding: 20px 18px;
+}
+
+.playerFrameVertical {
+  width: auto;
+  max-width: 360px;
+  height: 100%;
 }
 
 .uploadIcon {

@@ -1,5 +1,6 @@
 export type Resolution = "480p" | "720p" | "1080p";
 export type Elevation = "low" | "eye" | "high";
+export type AspectRatio = "16:9" | "9:16";
 
 export type ModelKey =
   | "muse/video-2-0"
